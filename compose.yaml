@@ -1,0 +1,16 @@
+services:
+  app:
+    build: .
+    environment:
+      BOT_TOKEN: ${BOT_TOKEN:?set BOT_TOKEN}
+      DB_PATH: /app/data/minsup.db
+      ADMIN_POLLING: "1"
+      STARS_ENABLED: ${STARS_ENABLED:-0}
+      STARS_MIN_AMOUNT: ${STARS_MIN_AMOUNT:-1}
+      STARS_MAX_AMOUNT: ${STARS_MAX_AMOUNT:-1000}
+    volumes:
+      - data:/app/data
+    ports:
+      - "127.0.0.1:3000:3000"
+volumes:
+  data:
