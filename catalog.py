@@ -49,13 +49,21 @@ def get_pack(code: str) -> StarPack | None:
     return None
 
 
-def catalog_payload(stars_topup_bot: str) -> dict:
-    bot_clean = stars_topup_bot.lstrip("@")
-    topup_url = f"https://t.me/{bot_clean}" if bot_clean else ""
+def extract_bot_username(topup_url: str) -> str:
+    clean = (topup_url or "").strip()
+    if "t.me/" in clean:
+        tail = clean.split("t.me/", 1)[1]
+        return tail.split("?", 1)[0].split("/", 1)[0].lstrip("@")
+    return clean.lstrip("@")
+
+
+def catalog_payload(stars_topup_url: str) -> dict:
+    clean_url = (stars_topup_url or "").strip()
+    bot_name = extract_bot_username(clean_url)
     return {
         "craft_cost": CRAFT_COST,
-        "stars_topup_bot": bot_clean,
-        "stars_topup_url": topup_url,
+        "stars_topup_bot": bot_name,
+        "stars_topup_url": clean_url,
         "blueprints": [asdict(b) for b in BLUEPRINTS],
         "packs": [asdict(p) for p in PACKS],
     }

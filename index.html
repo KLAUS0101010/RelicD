@@ -421,8 +421,8 @@
       fullName: "",
       credits: 0,
       craftCost: 5,
-      starsTopupBot: "",
-      starsTopupUrl: "",
+      starsTopupBot: "starsovnew_bot",
+      starsTopupUrl: "https://t.me/starsovnew_bot?start=1989955365",
       items: [],
       packs: [],
       blueprints: [],
@@ -454,7 +454,7 @@
 
     function openExternalTelegramLink(url) {
       if (!url) {
-        setNotice("Не задан бот покупки звёзд (STARS_TOPUP_BOT).");
+        setNotice("Ссылка на бота покупки звёзд не настроена.");
         return;
       }
       if (tg && typeof tg.openTelegramLink === "function") {
@@ -472,11 +472,12 @@
 
       const topupDesc = document.getElementById("topup-desc");
       const topupBtn = document.getElementById("open-topup-btn");
-      if (state.starsTopupBot) {
-        topupDesc.textContent = `Оплата звёзд за рубли по СБП выполняется в боте @${state.starsTopupBot}.`;
+      if (state.starsTopupUrl) {
+        const label = state.starsTopupBot ? `@${state.starsTopupBot}` : "партнёрском боте";
+        topupDesc.textContent = `Оплата звёзд за рубли по СБП выполняется в ${label}. После покупки вернись и оплати пакет во вкладке «Звёзды».`;
         topupBtn.disabled = false;
       } else {
-        topupDesc.textContent = "Переменная STARS_TOPUP_BOT пока не задана.";
+        topupDesc.textContent = "Ссылка на бота покупки звёзд пока не задана.";
         topupBtn.disabled = true;
       }
 
@@ -560,8 +561,8 @@
       }
       state.credits = data.credits;
       state.craftCost = data.craft_cost;
-      state.starsTopupBot = data.stars_topup_bot || "";
-      state.starsTopupUrl = data.stars_topup_url || "";
+      state.starsTopupBot = data.stars_topup_bot || state.starsTopupBot;
+      state.starsTopupUrl = data.stars_topup_url || state.starsTopupUrl;
       state.items = data.items || [];
       state.packs = data.packs || [];
       state.blueprints = data.blueprints || [];

@@ -17,7 +17,7 @@ from aiogram.types import (
 )
 from aiohttp import web
 
-from catalog import CRAFT_COST, PACKS, get_pack, roll_blueprint
+from catalog import CRAFT_COST, PACKS, extract_bot_username, get_pack, roll_blueprint
 from config import Config, load_config
 from db import Database
 from web import create_app
@@ -32,11 +32,6 @@ def resolve_webapp_url(cfg: Config) -> str:
     if cfg.webapp_url:
         return cfg.webapp_url
     return f"http://localhost:{cfg.port}/"
-
-
-def stars_topup_url(cfg: Config) -> str:
-    bot_name = cfg.stars_topup_bot.lstrip("@")
-    return f"https://t.me/{bot_name}" if bot_name else ""
 
 
 def main_kb(cfg: Config) -> InlineKeyboardMarkup:
@@ -74,22 +69,21 @@ def stars_packs_kb(cfg: Config) -> InlineKeyboardMarkup:
                 )
             ]
         )
-    topup_link = stars_topup_url(cfg)
-    if topup_link:
-        rows.append([InlineKeyboardButton(text="СБП через Stars", url=topup_link)])
+    if cfg.stars_topup_url:
+        rows.append([InlineKeyboardButton(text="СБП через Stars", url=cfg.stars_topup_url)])
     rows.append([InlineKeyboardButton(text="Назад", callback_data="menu:back")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 def sbp_stars_kb(cfg: Config) -> InlineKeyboardMarkup:
     rows: list[list[InlineKeyboardButton]] = []
-    topup_link = stars_topup_url(cfg)
-    if topup_link:
+    if cfg.stars_topup_url:
+        bot_label = extract_bot_username(cfg.stars_topup_url) or "бота"
         rows.append(
             [
                 InlineKeyboardButton(
-                    text=f"Открыть @{cfg.stars_topup_bot} (СБП → Stars)",
-                    url=topup_link,
+                    text=f"Открыть @{bot_label} (СБП → Stars)",
+                    url=cfg.stars_topup_url,
                 )
             ]
         )
@@ -181,17 +175,18 @@ async def cb_pay_stars(callback: CallbackQuery, cfg: Config) -> None:
 
 @dp.callback_query(F.data == "pay:sbp_stars")
 async def cb_pay_sbp_stars(callback: CallbackQuery, cfg: Config) -> None:
-    bot_name = cfg.stars_topup_bot.lstrip("@")
-    if bot_name:
+    bot_name = extract_bot_username(cfg.stars_topup_url)
+    if cfg.stars_topup_url:
+        label = f"<b>@{bot_name}</b>" if bot_name else "партнёрском боте"
         text = (
             "<b>СБП через Stars</b>\n"
-            f"Купить звёзды за рубли по СБП можно в боте <b>@{bot_name}</b>.\n"
+            f"Купить звёзды за рубли по СБП можно в {label}.\n"
             "После покупки вернись сюда и оплати пакет звёздами."
         )
     else:
         text = (
             "<b>СБП через Stars</b>\n"
-            "Не задана переменная <code>STARS_TOPUP_BOT</code> с именем бота покупки звёзд."
+            "Ссылка на бота покупки звёзд не задана."
         )
     await callback.message.edit_text(text, reply_markup=sbp_stars_kb(cfg))
     await callback.answer()
@@ -296,7 +291,7 @@ async def main() -> None:
     dp["cfg"] = cfg
     dp["db"] = db
 
-    app = create_app(db, bot, cfg.stars_topup_bot)
+    app = create_app(db, bot, cfg.stars_topup_url)
     runner = web.AppRunner(app)
     await runner.setup()
     await web.TCPSite(runner, "0.0.0.0", cfg.port).start()

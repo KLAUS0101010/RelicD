@@ -19,13 +19,13 @@ async def _health(_request: web.Request) -> web.Response:
 
 async def _api_state(request: web.Request) -> web.Response:
     db: Database = request.app["db"]
-    stars_topup_bot: str = request.app["stars_topup_bot"]
+    stars_topup_url: str = request.app["stars_topup_url"]
     q = request.query
     user_id = int(q.get("user_id") or "0")
     if user_id <= 0:
         return web.json_response({"ok": False, "error": "invalid_user_id"}, status=400)
     user = db.ensure_user(user_id, q.get("username") or "", q.get("full_name") or "")
-    cat = catalog_payload(stars_topup_bot)
+    cat = catalog_payload(stars_topup_url)
     return web.json_response(
         {
             "ok": True,
@@ -112,11 +112,11 @@ async def _api_star_invoice(request: web.Request) -> web.Response:
     )
 
 
-def create_app(db: Database, bot: Bot, stars_topup_bot: str) -> web.Application:
+def create_app(db: Database, bot: Bot, stars_topup_url: str) -> web.Application:
     app = web.Application()
     app["db"] = db
     app["bot"] = bot
-    app["stars_topup_bot"] = stars_topup_bot
+    app["stars_topup_url"] = stars_topup_url
     app.router.add_get("/", _index)
     app.router.add_get("/health", _health)
     app.router.add_get("/api/state", _api_state)
